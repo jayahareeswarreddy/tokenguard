@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tg
+          POSTGRES_PASSWORD: tg
+          POSTGRES_DB: tokenguard
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tg" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TOKENGUARD_TEST_DATABASE_URL: postgresql://tg:tg@localhost:5432/tokenguard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q -rs
+      - name: Offline benchmark runs
+        run: python -m benchmarks.run_eval --out /tmp/bench
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - name: Smoke test the container
+        run: |
+          TOKENGUARD_PORT=8000 docker compose up -d
+          for i in $(seq 1 30); do curl -sf localhost:8000/healthz && break; sleep 1; done
+          curl -sf localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
+            -d '{"model":"mock-large","messages":[{"role":"user","content":"hi"}],"run_id":"ci"}'
+          curl -sf localhost:8000/v1/runs/ci
+          docker compose down

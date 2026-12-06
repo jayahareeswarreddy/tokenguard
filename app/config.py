@@ -21,6 +21,9 @@ class Settings(BaseModel):
 
     # storage / config
     db_path: str = "tokenguard.db"
+    database_url: str | None = Field(
+        default=None, description="postgresql://user:pass@host/db to use Postgres instead of SQLite at db_path."
+    )
     pricing_path: str = str(DEFAULT_PRICING_PATH)
     store_payloads: bool = True
 

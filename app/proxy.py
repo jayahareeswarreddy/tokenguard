@@ -8,9 +8,11 @@
 request ready to forward or a ``Blocked`` result. ``Gateway.complete`` and
 ``Gateway.stream`` forward it and do the accounting.
 
-Consistency: each read-modify-write of a run (``get_run`` .. ``save_run``) runs
-without an ``await`` in between, so on one event loop it is atomic and two
-concurrent requests for the same run cannot both take the last step.
+Consistency: each read-modify-write of a run (the check that reserves a step,
+the accounting after a response, a reset) runs inside
+``repo.run_transaction(run_id)``, which locks the run in the database. Two
+requests for the same run - in one process or in several workers - cannot both
+take its last step.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from app.models import (
     ChatCompletionRequest,
     ChatMessage,
     GuardrailAction,
+    GuardrailOptions,
     GuardrailViolation,
     ModelPricing,
     PricingConfig,
@@ -197,24 +200,39 @@ class Gateway:
                 f"Model '{req.model}' is not in the pricing catalogue; add it to {s.pricing_path} so its cost can be tracked.",
             )
         mode: ViolationMode = opts.on_violation or s.on_violation
-        tools_tokens = estimate_tools_tokens(req.tools)
+        # trimming does not depend on run state: do it before taking the run lock
+        trimmed = self.trimmer.apply(list(req.messages)) if s.guardrails_enabled else None
 
-        # --- critical section: no await until save_run ------------------- #
-        run = self.repo.get_run(run_id) or RunState(run_id=run_id)
+        with self.repo.run_transaction(run_id) as run:
+            return self._prepare_locked(req, run, opts, mode, t0, trimmed)
+
+    def _prepare_locked(
+        self,
+        req: ChatCompletionRequest,
+        run: RunState,
+        opts: GuardrailOptions,
+        mode: ViolationMode,
+        t0: float,
+        trimmed: tuple[list[ChatMessage], TrimReport] | None,
+    ) -> Prepared | Blocked:
+        """Every step that reads or changes the run; runs inside ``repo.run_transaction``."""
+        s = self.settings
+        run_id = run.run_id
+        tools_tokens = estimate_tools_tokens(req.tools)
         messages = list(req.messages)
         actions: list[GuardrailAction] = []
         model = req.model
         route_reason = "passthrough"
         max_tokens_cap: int | None = None
 
-        if s.guardrails_enabled:
+        if s.guardrails_enabled and trimmed is not None:
             run.limits = effective_limits(run.limits, opts, s.default_max_steps, s.default_max_tokens, s.default_max_cost_usd)
 
             violation = self._check_loops(run, messages)
             if violation:
                 return self._block(req, run, violation, mode, t0, ActionType.loop_block, TraceStatus.blocked_loop)
 
-            messages, trim = self.trimmer.apply(messages)
+            messages, trim = trimmed
             actions += trim.actions
             est = estimate_messages_tokens(messages) + tools_tokens
 
@@ -254,7 +272,6 @@ class Gateway:
         run.steps += 1
         run.updated_at = time.time()
         self.repo.save_run(run)
-        # --- end critical section ---------------------------------------- #
 
         payload = req.upstream_payload(model, messages)
         if max_tokens_cap is not None:
@@ -341,12 +358,12 @@ class Gateway:
             tin, tout, source = 0, 0, "none"
         cost = prep.pricing.cost(tin, tout)
 
-        run = self.repo.get_run(prep.run_id) or RunState(run_id=prep.run_id)
-        run.tokens_in += tin
-        run.tokens_out += tout
-        run.cost_usd += cost
-        run.updated_at = time.time()
-        self.repo.save_run(run)
+        with self.repo.run_transaction(prep.run_id) as run:
+            run.tokens_in += tin
+            run.tokens_out += tout
+            run.cost_usd += cost
+            run.updated_at = time.time()
+            self.repo.save_run(run)
 
         total = now_ms() - prep.t0
         trace = TraceRecord(
@@ -418,14 +435,14 @@ class Gateway:
 
     def reset_run(self, run_id: str) -> RunState | None:
         """Close the circuit breaker. Loop history seen so far is ignored from now on."""
-        run = self.repo.get_run(run_id)
-        if run is None:
+        if self.repo.get_run(run_id) is None:
             return None
-        run.status = RunStatus.active
-        run.tripped_reason = None
-        run.loop_baseline, run.error_baseline = run.tool_calls_seen, run.errors_seen
-        run.updated_at = time.time()
-        self.repo.save_run(run)
+        with self.repo.run_transaction(run_id) as run:
+            run.status = RunStatus.active
+            run.tripped_reason = None
+            run.loop_baseline, run.error_baseline = run.tool_calls_seen, run.errors_seen
+            run.updated_at = time.time()
+            self.repo.save_run(run)
         log.info("run reset", extra={"event": "run_reset", "run_id": run_id})
         return run
 

@@ -14,7 +14,7 @@ from app.log import configure_logging, get_logger
 from app.models import ChatCompletionRequest, PricingConfig, RunReport, RunState
 from app.providers import MockProvider, OpenAICompatibleProvider, Provider, UpstreamError
 from app.proxy import Blocked, Gateway, GatewayError, intervention_body, intervention_stream
-from app.storage import SQLiteRepository, TraceRepository
+from app.storage import TraceRepository, make_repository
 
 log = get_logger("api")
 
@@ -37,14 +37,15 @@ def create_app(
     settings = settings or Settings.from_env()
     configure_logging(settings.log_level, settings.log_json)
     pricing = pricing or load_pricing(settings.pricing_path)
-    repo = repo or SQLiteRepository(settings.db_path)
+    repo = repo or make_repository(settings.db_path, settings.database_url)
     providers = providers if providers is not None else default_providers(settings)
     gateway = Gateway(settings, pricing, repo, providers)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         log.info("tokenguard started", extra={"event": "startup", "guardrails": settings.guardrails_enabled,
-                                              "force_provider": settings.force_provider, "db": settings.db_path})
+                                              "force_provider": settings.force_provider,
+                                              "storage": type(repo).__name__})
         yield
         for p in providers.values():
             await p.aclose()

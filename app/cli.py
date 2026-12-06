@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 from app.config import Settings
 from app.models import RunReport, TraceRecord
-from app.storage import SQLiteRepository
+from app.storage import TraceRepository, make_repository
 
 
 def _ts(t: float) -> str:
@@ -49,7 +49,7 @@ def _describe_action(a) -> str:
     return f"{t} {json.dumps(d)}"
 
 
-def cmd_runs(repo: SQLiteRepository, limit: int) -> int:
+def cmd_runs(repo: TraceRepository, limit: int) -> int:
     runs = repo.list_runs(limit)
     if not runs:
         print("no runs recorded yet")
@@ -71,7 +71,7 @@ def _print_payloads(t: TraceRecord) -> None:
         print(f"      < {json.dumps(t.response_message)[:200]}")
 
 
-def cmd_replay(repo: SQLiteRepository, run_id: str, payloads: bool, as_json: bool) -> int:
+def cmd_replay(repo: TraceRepository, run_id: str, payloads: bool, as_json: bool) -> int:
     run = repo.get_run(run_id)
     if run is None:
         print(f"run '{run_id}' not found", file=sys.stderr)
@@ -99,7 +99,8 @@ def cmd_replay(repo: SQLiteRepository, run_id: str, payloads: bool, as_json: boo
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tokenguard", description="Inspect and replay tokenguard runs.")
-    parser.add_argument("--db", help="trace database (default: TOKENGUARD_DB_PATH or tokenguard.db)")
+    parser.add_argument("--db", help="SQLite trace database (default: TOKENGUARD_DB_PATH or tokenguard.db)")
+    parser.add_argument("--database-url", help="postgresql://... (default: TOKENGUARD_DATABASE_URL)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_runs = sub.add_parser("runs", help="list recent runs")
     p_runs.add_argument("--limit", type=int, default=20)
@@ -118,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run("app.main:create_app", factory=True, host=args.host, port=args.port)
         return 0
 
-    repo = SQLiteRepository(args.db or Settings.from_env().db_path)
+    settings = Settings.from_env()
+    repo = make_repository(args.db or settings.db_path, args.database_url or (None if args.db else settings.database_url))
     try:
         if args.cmd == "runs":
             return cmd_runs(repo, args.limit)

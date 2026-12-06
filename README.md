@@ -1,5 +1,7 @@
 # tokenguard
 
+[![CI](https://github.com/jayahareeswarreddy/tokenguard/actions/workflows/ci.yml/badge.svg)](https://github.com/jayahareeswarreddy/tokenguard/actions/workflows/ci.yml)
+
 **An OpenAI-compatible gateway that puts hard limits on what an LLM agent can spend, and stops it when it loops.**
 
 Point any OpenAI client at tokenguard instead of the provider. Each agent task gets a `run_id`. For every call in that run, tokenguard does six things:
@@ -8,7 +10,7 @@ Point any OpenAI client at tokenguard instead of the provider. Each agent task g
 - **Detects loops.** It hashes tool calls and tool errors, and trips a circuit breaker on repeated calls, A/B oscillation or the same error coming back.
 - **Trims context.** It shortens 100 KB logs and JSON dumps before they are re-sent at every step, and drops old history when the conversation gets too long.
 - **Routes models.** It picks a cheap or strong model from prompt complexity, and switches to a cheaper model once a run has used 75% of its budget.
-- **Traces every step.** It stores each step (tokens, cost, latency, the guardrail actions taken, sizes before and after trimming) in SQLite, viewable through the API or a replay CLI.
+- **Traces every step.** It stores each step (tokens, cost, latency, the guardrail actions taken, sizes before and after trimming) in SQLite or PostgreSQL, viewable through the API or a replay CLI.
 - **Proves the effect.** A benchmark runs the same agent scenarios with guardrails off and on.
 
 ```
@@ -21,7 +23,7 @@ Point any OpenAI client at tokenguard instead of the provider. Each agent task g
   + tokenguard info  │            │                                                         │
                      └────────────┼─────────────────────────────────────────────────────────┘
                                   ▼
-                       TraceRepository (SQLite; in-memory; Postgres/Redis-ready)
+                       TraceRepository (SQLite · PostgreSQL · in-memory)
                        GET /v1/runs/{run_id} · python -m app.cli replay <run_id>
 ```
 
@@ -65,6 +67,26 @@ How to read these numbers:
 
 Full results: [`benchmarks/results/results.md`](benchmarks/results/results.md) and [`results.json`](benchmarks/results/results.json).
 
+### Live benchmark (real model)
+
+The offline benchmark scripts the model. `benchmarks/live_eval.py` sends every call to a real OpenAI-compatible endpoint instead, so the model itself decides when to call a tool, retry or answer, and token counts come from the provider's own `usage`. Its five scenarios:
+
+- **`log_investigation`:** three tool calls, each returning a 1,000-line log.
+- **`json_report`:** three paginated JSON dumps.
+- **`polling_loop`:** a deploy status that never changes.
+- **`failing_migration`:** the same error with a different pid every time.
+- **`normal_task`:** a short false-positive check.
+
+Each runs with guardrails OFF and ON.
+
+```bash
+export LIVE_API_KEY=...        # read from the environment, never from the command line
+python -m benchmarks.live_eval --base-url https://api.openai.com/v1 --model gpt-4o-mini --price-in 0.15 --price-out 0.60
+# any OpenAI-compatible host works: NVIDIA NIM, Groq, vLLM, Ollama (--allow-no-key) ...
+```
+
+It writes `benchmarks/results/live_results.{md,json}`, with the model, date, prices and each run's final answer, so you can check that trimming did not change the answer. Real models are not deterministic: run it a few times before quoting numbers.
+
 ## Quickstart
 
 **Docker (one command, offline by default):**
@@ -79,11 +101,17 @@ In compose, every model is answered by the mock provider (`TOKENGUARD_FORCE_PROV
 TOKENGUARD_FORCE_PROVIDER= TOKENGUARD_UPSTREAM_API_KEY=sk-... docker compose up --build
 ```
 
+With PostgreSQL instead of SQLite (for several gateway workers):
+
+```bash
+TOKENGUARD_DATABASE_URL=postgresql://tokenguard:tokenguard@postgres:5432/tokenguard   docker compose --profile postgres up --build
+```
+
 **Local:**
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                           # 49 tests, offline, ~1 s
+python -m pytest                           # 57 tests; 5 Postgres tests need TOKENGUARD_TEST_DATABASE_URL
 TOKENGUARD_FORCE_PROVIDER=mock python -m app.cli serve --port 8000
 python -m benchmarks.run_eval              # regenerates benchmarks/results/
 ```
@@ -244,14 +272,15 @@ app/
     budget.py           limits, pre-flight check, max_tokens clamp
     loop_detector.py    signatures, repeat/oscillation/error-thrash detection
     trimmer.py          tool-output and history trimming
-  storage.py            TraceRepository protocol, SQLiteRepository, InMemoryRepository
+  storage.py            TraceRepository protocol + run locking; SQLite, PostgreSQL and in-memory backends
   models.py             Pydantic v2 models (requests, pricing, run state, traces, violations)
   config.py             Settings from TOKENGUARD_* env vars; pricing loader (JSON or YAML)
   tokens.py             token estimator
   log.py                JSON structured logging
   cli.py                runs / replay / serve
 config/models.json      model catalogue: provider, tier, price per 1M tokens, context window
-benchmarks/             scenarios.py, run_eval.py, results/
+benchmarks/             run_eval.py + scenarios.py (offline), live_eval.py (real model), results/
+.github/workflows/      CI: ruff, pytest on Python 3.11/3.12 against a Postgres service, benchmark, Docker smoke test
 tests/                  unit + integration tests (budget, loops, trimming, routing, storage, streaming, upstream)
 ```
 
@@ -282,14 +311,20 @@ Every setting is an environment variable `TOKENGUARD_<NAME>`; see [app/config.py
 | `TOKENGUARD_HISTORY_MAX_TOKENS` / `_KEEP_LAST` | 16000 / 8 | History trimming |
 | `TOKENGUARD_ON_VIOLATION` | `error` | or `intervene` |
 | `TOKENGUARD_GUARDRAILS_ENABLED` | true | false = plain proxy with accounting and traces |
-| `TOKENGUARD_DB_PATH` | `tokenguard.db` (`/data/tokenguard.db` in Docker) | |
+| `TOKENGUARD_DB_PATH` | `tokenguard.db` (`/data/tokenguard.db` in Docker) | SQLite file |
+| `TOKENGUARD_DATABASE_URL` | (none) | `postgresql://…` switches storage to PostgreSQL |
 
 **Pricing.** The prices in `config/models.json` are illustrative; check your provider's price list before relying on the cost numbers. YAML catalogues work too. A model missing from the catalogue is rejected with 400, because a cost guard cannot track an unpriced model.
 
 ## Design notes and limits
 
 - **Token estimates.** The upstream's reported `usage` is used whenever it exists. Pre-flight checks, and providers that report nothing, fall back to a ~4-characters-per-token estimate. That is deterministic and errs high on JSON and code, which is the safe direction for a budget, but it is not exact for every tokenizer.
-- **Consistency.** Each read-modify-write of a run runs without an `await` in between, so one gateway process is consistent under concurrent requests. Several workers sharing one database need a backend with atomic increments; that is what the `TraceRepository` protocol is for (five methods: Postgres `UPDATE … RETURNING`, Redis `INCRBY`).
+- **Consistency across workers.** Every read-modify-write of a run (the check that reserves a step, the usage accounting, a reset) runs inside `repo.run_transaction(run_id)`:
+  - SQLite takes the database write lock (`BEGIN IMMEDIATE`);
+  - PostgreSQL locks the run's row (`SELECT … FOR UPDATE`, after inserting a placeholder row that a rollback removes).
+
+  [The concurrency test](tests/test_postgres_and_concurrency.py) runs 4 gateway workers, each with its own database connection, sending 48 requests at a run with `max_steps=20`. With locking, exactly 20 get through and the token totals match the trace sum. With the locking removed, the same test let 33 (SQLite) and 44 (Postgres) through.
+- **Database calls are synchronous** (sqlite3, psycopg) and short. One connection per worker is the simple choice; a connection pool would be the next step for high request rates.
 - **Steps.** A failed upstream call still counts as a step, so a retry storm is bounded too. Blocked requests do not count.
 - **History trimming** moves system messages to the front. Interleaved system messages, which some frameworks use, lose their position.
 - **Loop scope.** Loop detection reads the history the agent sends. An agent that deletes its own history can hide a loop from it; the step and cost limits still apply.
@@ -300,13 +335,14 @@ Every setting is an environment variable `TOKENGUARD_<NAME>`; see [app/config.py
 python -m pytest
 ```
 
-The 49 tests are offline and cover:
+57 tests. All run offline; the 5 Postgres-specific ones need a database (`TOKENGUARD_TEST_DATABASE_URL=postgresql://…`, as CI provides). They cover:
 
 - budget limits, projection and clamping;
 - loop detection: repeat, oscillation, error thrash, baselines, circuit breaker and reset, intervene mode;
 - tool-output and history trimming, including JSON validity and tool-call pairing;
 - routing policies and budget fallback;
-- SQLite and in-memory repositories, the `/v1/runs` endpoints and CLI replay;
+- SQLite, PostgreSQL and in-memory repositories; transaction rollback; 4 concurrent workers never exceeding a step limit or losing usage updates;
+- the `/v1/runs` endpoints and CLI replay;
 - streaming: relay, usage stripping, tool-call reassembly and estimated usage;
 - forwarding to an OpenAI-compatible upstream: auth header, parameter passthrough, error passthrough.
 

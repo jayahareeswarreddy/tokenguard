@@ -11,9 +11,32 @@ services:
       TOKENGUARD_UPSTREAM_BASE_URL: ${TOKENGUARD_UPSTREAM_BASE_URL:-https://api.openai.com/v1}
       TOKENGUARD_UPSTREAM_API_KEY: ${TOKENGUARD_UPSTREAM_API_KEY:-}
       TOKENGUARD_DEFAULT_MAX_COST_USD: ${TOKENGUARD_DEFAULT_MAX_COST_USD:-5.0}
+      # Empty = SQLite in the volume. With `--profile postgres` use:
+      #   TOKENGUARD_DATABASE_URL=postgresql://tokenguard:tokenguard@postgres:5432/tokenguard
+      TOKENGUARD_DATABASE_URL: ${TOKENGUARD_DATABASE_URL:-}
     volumes:
       - tokenguard-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: tokenguard
+      POSTGRES_PASSWORD: tokenguard
+      POSTGRES_DB: tokenguard
+    volumes:
+      - tokenguard-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tokenguard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
 volumes:
   tokenguard-data:
+  tokenguard-pg:
