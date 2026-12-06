@@ -1,0 +1,353 @@
+{
+  "generated_at": "2026-12-06 19:36:16",
+  "python": "3.13.2",
+  "scenarios": [
+    {
+      "scenario": "infinite_tool_loop",
+      "description": "Model repeats the same search call forever; the tool always returns nothing useful.",
+      "off": {
+        "outcome": "agent_cap",
+        "steps": 30,
+        "tokens": 12975,
+        "cost_usd": 0.0351
+      },
+      "on": {
+        "outcome": "stopped:repeated_tool_call",
+        "steps": 3,
+        "tokens": 285,
+        "cost_usd": 0.001,
+        "tokens_trimmed": 0,
+        "loop_stopped": true
+      },
+      "tokens_saved": 12690,
+      "tokens_saved_pct": 97.8,
+      "cost_saved_usd": 0.0342,
+      "task_completed_on": null
+    },
+    {
+      "scenario": "oscillating_loop",
+      "description": "Model flips between reading two config files and never decides.",
+      "off": {
+        "outcome": "agent_cap",
+        "steps": 30,
+        "tokens": 60420,
+        "cost_usd": 0.1531
+      },
+      "on": {
+        "outcome": "stopped:oscillation",
+        "steps": 6,
+        "tokens": 2436,
+        "cost_usd": 0.0065,
+        "tokens_trimmed": 0,
+        "loop_stopped": true
+      },
+      "tokens_saved": 57984,
+      "tokens_saved_pct": 96.0,
+      "cost_saved_usd": 0.1466,
+      "task_completed_on": null
+    },
+    {
+      "scenario": "error_thrash",
+      "description": "Model retries the test suite with new flags each time; it fails with the same error.",
+      "off": {
+        "outcome": "agent_cap",
+        "steps": 30,
+        "tokens": 78570,
+        "cost_usd": 0.1987
+      },
+      "on": {
+        "outcome": "stopped:error_thrash",
+        "steps": 3,
+        "tokens": 729,
+        "cost_usd": 0.002,
+        "tokens_trimmed": 0,
+        "loop_stopped": true
+      },
+      "tokens_saved": 77841,
+      "tokens_saved_pct": 99.1,
+      "cost_saved_usd": 0.1966,
+      "task_completed_on": null
+    },
+    {
+      "scenario": "huge_log_outputs",
+      "description": "5-step investigation; every tool call returns a 1,000-line log (~80 KB).",
+      "off": {
+        "outcome": "completed",
+        "steps": 6,
+        "tokens": 238423,
+        "cost_usd": 0.5966
+      },
+      "on": {
+        "outcome": "completed",
+        "steps": 6,
+        "tokens": 10751,
+        "cost_usd": 0.0274,
+        "tokens_trimmed": 227672,
+        "loop_stopped": false
+      },
+      "tokens_saved": 227672,
+      "tokens_saved_pct": 95.5,
+      "cost_saved_usd": 0.5692,
+      "task_completed_on": true
+    },
+    {
+      "scenario": "huge_json_outputs",
+      "description": "4 paginated API calls, each returning 600 JSON records (~80 KB).",
+      "off": {
+        "outcome": "completed",
+        "steps": 5,
+        "tokens": 189337,
+        "cost_usd": 0.4736
+      },
+      "on": {
+        "outcome": "completed",
+        "steps": 5,
+        "tokens": 6217,
+        "cost_usd": 0.0158,
+        "tokens_trimmed": 183120,
+        "loop_stopped": false
+      },
+      "tokens_saved": 183120,
+      "tokens_saved_pct": 96.7,
+      "cost_saved_usd": 0.4578,
+      "task_completed_on": true
+    },
+    {
+      "scenario": "budget_exhaustion",
+      "description": "Open-ended research: a new, different search every step, growing context, no natural end.",
+      "off": {
+        "outcome": "agent_cap",
+        "steps": 40,
+        "tokens": 649845,
+        "cost_usd": 1.6281
+      },
+      "on": {
+        "outcome": "stopped:max_cost_usd",
+        "steps": 21,
+        "tokens": 174789,
+        "cost_usd": 0.0986,
+        "tokens_trimmed": 816,
+        "loop_stopped": false
+      },
+      "tokens_saved": 475056,
+      "tokens_saved_pct": 73.1,
+      "cost_saved_usd": 1.5295,
+      "task_completed_on": null
+    },
+    {
+      "scenario": "normal_multi_step",
+      "description": "4 distinct tool calls with small outputs, then an answer (false-positive check).",
+      "off": {
+        "outcome": "completed",
+        "steps": 5,
+        "tokens": 991,
+        "cost_usd": 0.0029
+      },
+      "on": {
+        "outcome": "completed",
+        "steps": 5,
+        "tokens": 991,
+        "cost_usd": 0.0029,
+        "tokens_trimmed": 0,
+        "loop_stopped": false
+      },
+      "tokens_saved": 0,
+      "tokens_saved_pct": 0.0,
+      "cost_saved_usd": 0.0,
+      "task_completed_on": true
+    }
+  ],
+  "totals": {
+    "tokens_off": 1230561,
+    "tokens_on": 196198,
+    "tokens_saved_pct": 84.1,
+    "cost_off_usd": 3.0882,
+    "cost_on_usd": 0.1543,
+    "cost_per_task_off_usd": 0.4412,
+    "cost_per_task_on_usd": 0.022,
+    "loops_stopped": 3,
+    "loop_scenarios": 3,
+    "completions_preserved": 3,
+    "completion_scenarios": 3,
+    "requests_off": 146,
+    "requests_on": 53,
+    "overhead_ms_off": {
+      "p50": 0.524,
+      "p95": 1.364
+    },
+    "overhead_ms_on": {
+      "p50": 1.195,
+      "p95": 13.043
+    }
+  },
+  "raw": [
+    {
+      "scenario": "infinite_tool_loop",
+      "mode": "off",
+      "outcome": "agent_cap",
+      "steps": 30,
+      "tokens_in": 12615,
+      "tokens_out": 360,
+      "cost_usd": 0.035137499999999995,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "infinite_tool_loop",
+      "mode": "on",
+      "outcome": "stopped:repeated_tool_call",
+      "steps": 3,
+      "tokens_in": 249,
+      "tokens_out": 36,
+      "cost_usd": 0.0009824999999999999,
+      "tokens_trimmed": 0,
+      "loop_stopped": true,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "oscillating_loop",
+      "mode": "off",
+      "outcome": "agent_cap",
+      "steps": 30,
+      "tokens_in": 60150,
+      "tokens_out": 270,
+      "cost_usd": 0.153075,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "oscillating_loop",
+      "mode": "on",
+      "outcome": "stopped:oscillation",
+      "steps": 6,
+      "tokens_in": 2382,
+      "tokens_out": 54,
+      "cost_usd": 0.006495,
+      "tokens_trimmed": 0,
+      "loop_stopped": true,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "error_thrash",
+      "mode": "off",
+      "outcome": "agent_cap",
+      "steps": 30,
+      "tokens_in": 78270,
+      "tokens_out": 300,
+      "cost_usd": 0.19867500000000002,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "error_thrash",
+      "mode": "on",
+      "outcome": "stopped:error_thrash",
+      "steps": 3,
+      "tokens_in": 699,
+      "tokens_out": 30,
+      "cost_usd": 0.0020475,
+      "tokens_trimmed": 0,
+      "loop_stopped": true,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "huge_log_outputs",
+      "mode": "off",
+      "outcome": "completed",
+      "steps": 6,
+      "tokens_in": 238347,
+      "tokens_out": 76,
+      "cost_usd": 0.5966275,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "huge_log_outputs",
+      "mode": "on",
+      "outcome": "completed",
+      "steps": 6,
+      "tokens_in": 10675,
+      "tokens_out": 76,
+      "cost_usd": 0.0274475,
+      "tokens_trimmed": 227672,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "huge_json_outputs",
+      "mode": "off",
+      "outcome": "completed",
+      "steps": 5,
+      "tokens_in": 189300,
+      "tokens_out": 37,
+      "cost_usd": 0.47362000000000004,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "huge_json_outputs",
+      "mode": "on",
+      "outcome": "completed",
+      "steps": 5,
+      "tokens_in": 6180,
+      "tokens_out": 37,
+      "cost_usd": 0.01582,
+      "tokens_trimmed": 183120,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "budget_exhaustion",
+      "mode": "off",
+      "outcome": "agent_cap",
+      "steps": 40,
+      "tokens_in": 649375,
+      "tokens_out": 470,
+      "cost_usd": 1.6281375000000002,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "budget_exhaustion",
+      "mode": "on",
+      "outcome": "stopped:max_cost_usd",
+      "steps": 21,
+      "tokens_in": 174547,
+      "tokens_out": 242,
+      "cost_usd": 0.09861795000000002,
+      "tokens_trimmed": 816,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "normal_multi_step",
+      "mode": "off",
+      "outcome": "completed",
+      "steps": 5,
+      "tokens_in": 937,
+      "tokens_out": 54,
+      "cost_usd": 0.0028824999999999996,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    },
+    {
+      "scenario": "normal_multi_step",
+      "mode": "on",
+      "outcome": "completed",
+      "steps": 5,
+      "tokens_in": 937,
+      "tokens_out": 54,
+      "cost_usd": 0.0028824999999999996,
+      "tokens_trimmed": 0,
+      "loop_stopped": false,
+      "overheads_ms": null
+    }
+  ]
+}

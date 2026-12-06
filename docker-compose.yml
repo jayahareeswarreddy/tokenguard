@@ -1,0 +1,19 @@
+services:
+  tokenguard:
+    build: .
+    image: tokenguard:latest
+    ports:
+      - "${TOKENGUARD_PORT:-8000}:8000"
+    environment:
+      # Offline by default: every model is answered by the mock provider.
+      # Set TOKENGUARD_FORCE_PROVIDER= (empty) and an API key to proxy a real upstream.
+      TOKENGUARD_FORCE_PROVIDER: ${TOKENGUARD_FORCE_PROVIDER-mock}
+      TOKENGUARD_UPSTREAM_BASE_URL: ${TOKENGUARD_UPSTREAM_BASE_URL:-https://api.openai.com/v1}
+      TOKENGUARD_UPSTREAM_API_KEY: ${TOKENGUARD_UPSTREAM_API_KEY:-}
+      TOKENGUARD_DEFAULT_MAX_COST_USD: ${TOKENGUARD_DEFAULT_MAX_COST_USD:-5.0}
+    volumes:
+      - tokenguard-data:/data
+    restart: unless-stopped
+
+volumes:
+  tokenguard-data:

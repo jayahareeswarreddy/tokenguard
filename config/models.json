@@ -1,0 +1,16 @@
+{
+  "_comment": "USD per 1M tokens. Illustrative prices - check your provider's current price list before trusting cost numbers. 'mock-*' models are served offline by the mock provider.",
+  "default_model": "mock-large",
+  "fallback_model": "mock-small",
+  "models": {
+    "gpt-4o":       {"provider": "openai", "tier": "quality",  "input_per_1m": 2.50, "output_per_1m": 10.00, "context_window": 128000},
+    "gpt-4.1":      {"provider": "openai", "tier": "quality",  "input_per_1m": 2.00, "output_per_1m": 8.00,  "context_window": 1047576},
+    "gpt-4.1-mini": {"provider": "openai", "tier": "balanced", "input_per_1m": 0.40, "output_per_1m": 1.60,  "context_window": 1047576},
+    "gpt-4o-mini":  {"provider": "openai", "tier": "cheap",    "input_per_1m": 0.15, "output_per_1m": 0.60,  "context_window": 128000},
+    "gpt-4.1-nano": {"provider": "openai", "tier": "cheap",    "input_per_1m": 0.10, "output_per_1m": 0.40,  "context_window": 1047576},
+
+    "mock-large":   {"provider": "mock",   "tier": "quality",  "input_per_1m": 2.50, "output_per_1m": 10.00, "context_window": 128000},
+    "mock-medium":  {"provider": "mock",   "tier": "balanced", "input_per_1m": 0.40, "output_per_1m": 1.60,  "context_window": 128000},
+    "mock-small":   {"provider": "mock",   "tier": "cheap",    "input_per_1m": 0.15, "output_per_1m": 0.60,  "context_window": 128000}
+  }
+}
