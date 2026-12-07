@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tokenguard · Runs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f0f6fc' d='M8 0 1.5 2.5v5C1.5 11.6 4.3 15 8 16c3.7-1 6.5-4.4 6.5-8.5v-5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#010409; --surface:#0d1117; --line:#21262d; --line-soft:#161b22;
+  --fg:#f0f6fc; --muted:#9198a1; --dim:#656c76; --pill:#21262d;
+  --green:#3fb950; --red:#f85149; --orange:#d29922; --blue:#4493f8; --purple:#ab7df8;
+  --sans:"Mona Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg); color:var(--fg); font:16px/1.5 var(--sans); -webkit-font-smoothing:antialiased}
+body{margin:0; min-height:100vh}
+a{color:inherit}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+.mono{font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em; font-size:12px}
+
+/* nav */
+.nav{height:80px; border-bottom:1px solid var(--line); display:flex; align-items:center}
+.nav-in{width:100%; max-width:1232px; margin:0 auto; padding:0 24px; display:flex; align-items:center; gap:40px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:600; font-size:22px; text-decoration:none; letter-spacing:-.01em}
+.brand svg{width:30px; height:30px}
+.brand .slash{color:var(--muted); font-weight:400}
+.nav-links{display:flex; gap:32px; font-size:16px; font-weight:500}
+.nav-links a{text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:4px 0}
+.nav-links a[aria-current]{border-bottom:2px solid var(--fg)}
+.nav-links svg{width:14px; height:14px}
+.nav-cta{margin-left:auto; display:flex; gap:16px}
+.btn{display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 28px; border-radius:8px; font-weight:600; font-size:16px; text-decoration:none; border:2px solid var(--fg); background:transparent; white-space:nowrap}
+.btn.solid{background:var(--fg); color:var(--bg)}
+.btn:hover{opacity:.88}
+
+/* hero with grid */
+.hero{position:relative; padding:40px 0 0; overflow:hidden}
+.hero::before{content:""; position:absolute; inset:0 0 auto 0; height:260px; pointer-events:none;
+  background-image:linear-gradient(to right, rgba(240,246,252,.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(240,246,252,.07) 1px, transparent 1px);
+  background-size:43px 43px; -webkit-mask-image:linear-gradient(to bottom, #000 30%, transparent); mask-image:linear-gradient(to bottom, #000 30%, transparent)}
+.back{position:relative; display:inline-flex; align-items:center; gap:8px; margin-left:24px; text-decoration:none; color:var(--fg); min-height:24px}
+.back svg{width:14px; height:14px}
+.wrap{position:relative; max-width:860px; margin:0 auto; padding:0 24px}
+.head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:96px 0 24px; border-bottom:1px solid var(--line)}
+h1.small{font-size:clamp(28px,4.2vw,40px); letter-spacing:-.025em}
+h1{margin:0; font-size:clamp(34px,6vw,52px); line-height:1.05; font-weight:700; letter-spacing:-.035em; word-break:break-word}
+.head-links{display:flex; gap:10px; color:var(--muted); padding-bottom:6px; flex-shrink:0}
+.head-links a, .head-links button{color:var(--muted); text-decoration:none; background:none; border:0; padding:0; font:inherit; letter-spacing:inherit; text-transform:inherit}
+.head-links a:hover, .head-links button:hover{color:var(--fg)}
+.head-links .sep{color:var(--dim)}
+
+/* filters */
+.filters{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:24px 0 0}
+.chip{display:inline-flex; align-items:center; gap:10px; height:38px; padding:0 16px; border-radius:999px; border:0; background:none; color:var(--muted)}
+.chip svg{width:16px; height:16px}
+.chip[aria-pressed="true"]{background:var(--pill); color:var(--fg)}
+.chip:hover{color:var(--fg)}
+.demo-bar{display:flex; flex-wrap:wrap; gap:8px; padding:16px 0 0}
+.demo-bar .label{align-self:center; color:var(--dim); margin-right:4px}
+.outline{display:inline-flex; align-items:center; gap:10px; height:38px; padding:0 14px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted)}
+.outline:hover{color:var(--fg); border-color:#30363d}
+.outline svg{width:16px; height:16px}
+.outline[disabled]{opacity:.5; cursor:wait}
+
+/* stats */
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin:40px 0 0; background:var(--line); border:1px solid var(--line)}
+.stat{background:var(--bg); padding:18px 20px}
+.stat b{display:block; font-size:28px; font-weight:700; letter-spacing:-.02em; margin-top:6px; font-variant-numeric:tabular-nums}
+.stat .mono{color:var(--muted)}
+
+/* group + rows */
+.group{margin-top:56px}
+.group-head{display:flex; align-items:center; gap:10px; background:none; border:0; padding:0; font-size:28px; font-weight:600; letter-spacing:-.02em; margin-bottom:24px}
+.group-head svg{width:20px; height:20px; transition:transform .15s}
+.group-head[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.row{display:block; padding:22px 0 24px; border-bottom:1px solid var(--line); text-decoration:none}
+a.row:hover .row-title, button.row:hover .row-title{text-decoration:underline; text-underline-offset:3px}
+button.row{width:100%; text-align:left; background:none; border-left:0; border-right:0; border-top:0}
+.row-top{display:flex; align-items:center; gap:12px; color:var(--muted)}
+.pill{font-family:var(--mono); font-size:12px; letter-spacing:.04em; text-transform:uppercase; background:var(--pill); color:var(--muted); padding:3px 6px; border-radius:2px; line-height:1.3}
+.pill.red{color:var(--red)} .pill.green{color:var(--green)} .pill.orange{color:var(--orange)} .pill.purple{color:var(--purple)}
+.row-main{display:flex; align-items:baseline; justify-content:space-between; gap:24px; margin-top:14px}
+.row-title{font-weight:600; font-size:16.5px; letter-spacing:-.005em; overflow-wrap:anywhere}
+.tags{display:flex; gap:18px; color:var(--muted); flex-shrink:0; font-variant-numeric:tabular-nums}
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.act{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:12px; letter-spacing:.03em; text-transform:uppercase; padding:4px 8px; border:1px solid var(--line); border-radius:4px; color:var(--muted)}
+.act i{width:7px; height:7px; border-radius:50%; background:currentColor; flex-shrink:0}
+.act.blue{color:var(--blue)} .act.purple{color:var(--purple)} .act.red{color:var(--red)} .act.orange{color:var(--orange)}
+.detail{margin-top:16px; border-left:2px solid var(--line); padding-left:16px; display:grid; gap:12px}
+.detail .msg{font-family:var(--mono); font-size:12.5px; line-height:1.6; color:#c9d1d9; white-space:pre-wrap; overflow-wrap:anywhere}
+.detail .who{color:var(--dim); text-transform:uppercase; letter-spacing:.04em; margin-right:8px}
+.detail .err{color:var(--red)}
+
+/* meters */
+.meters{display:grid; grid-template-columns:repeat(3,1fr); gap:28px; margin-top:40px}
+.meter .top{display:flex; justify-content:space-between; color:var(--muted)}
+.meter b{display:block; font-size:24px; letter-spacing:-.02em; margin:6px 0 10px; font-variant-numeric:tabular-nums}
+.meter b small{color:var(--muted); font-weight:500; font-size:15px}
+.bar{height:4px; background:var(--line); border-radius:2px; overflow:hidden}
+.bar span{display:block; height:100%; background:var(--blue)}
+.bar span.warn{background:var(--orange)} .bar span.full{background:var(--red)}
+.banner{display:flex; align-items:center; gap:14px; margin-top:32px; padding:14px 16px; border:1px solid rgba(248,81,73,.4); background:rgba(248,81,73,.08); border-radius:6px}
+.banner svg{width:18px; height:18px; color:var(--red); flex-shrink:0}
+.banner p{margin:0; flex:1}
+.compare{margin-top:28px; border:1px solid var(--line); border-radius:6px; padding:20px; display:grid; gap:14px}
+.compare-head{display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap}
+.compare h3{margin:0; font-size:18px; font-weight:600; letter-spacing:-.01em}
+.compare .saved{font-size:15px; font-weight:600; color:var(--green)}
+.ctable{display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto auto; gap:10px 20px; align-items:center; font-variant-numeric:tabular-nums}
+.ctable .cell{color:var(--muted)}
+.ctable a{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ok-txt{color:var(--green)} .warn-txt{color:var(--orange)}
+.compare a{color:var(--blue); text-decoration:none}
+.compare a:hover{text-decoration:underline}
+.empty{padding:48px 0; color:var(--muted); border-bottom:1px solid var(--line)}
+.empty code{font-family:var(--mono); color:var(--fg); font-size:14px}
+footer{max-width:860px; margin:80px auto 0; padding:24px; color:var(--dim)}
+
+@media (max-width:760px){
+  .nav-links, .nav-cta .btn:not(.solid), .brand .slash, .brand .crumb{display:none}
+  .nav-in{gap:16px}
+  .btn{height:40px; padding:0 16px; font-size:14px}
+  .head{flex-direction:column; align-items:flex-start; padding-top:64px}
+  .row-main{flex-direction:column; gap:10px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .meters{grid-template-columns:1fr}
+  .ctable{grid-template-columns:auto minmax(0,1fr)} .ctable .cell.opt{display:none}
+  .head h1.small{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#/">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0 1.5 2.5v5C1.5 11.6 4.3 15 8 16c3.7-1 6.5-4.4 6.5-8.5v-5zm0 1.6 5 1.9v4c0 3.2-2.1 5.9-5 6.8-2.9-.9-5-3.6-5-6.8v-4z"/><path fill="currentColor" d="M5 7.4h6v1.2H5z"/></svg>
+      <span>tokenguard</span><span class="slash">/</span><span class="crumb">Runs</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#/" aria-current="page">Runs</a>
+      <a href="/docs" target="_blank" rel="noopener">API docs <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.78 2.78 2 3.75 2Zm6.85-.5h3.65a.25.25 0 0 1 .25.25v3.65a.25.25 0 0 1-.43.18l-1.3-1.3-3.22 3.22a.75.75 0 0 1-1.06-1.06l3.22-3.22-1.3-1.3a.25.25 0 0 1 .19-.42Z"/></svg></a>
+      <a href="https://github.com/jayahareeswarreddy/tokenguard" target="_blank" rel="noopener">Source <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.78 2.78 2 3.75 2Zm6.85-.5h3.65a.25.25 0 0 1 .25.25v3.65a.25.25 0 0 1-.43.18l-1.3-1.3-3.22 3.22a.75.75 0 0 1-1.06-1.06l3.22-3.22-1.3-1.3a.25.25 0 0 1 .19-.42Z"/></svg></a>
+    </nav>
+    <div class="nav-cta">
+      <button class="btn solid" type="button" id="cta-demo">Run a demo</button>
+      <a class="btn" href="/docs" target="_blank" rel="noopener">Try the API</a>
+    </div>
+  </div>
+</header>
+
+<main class="hero" id="app" aria-live="polite"></main>
+
+<footer class="mono">tokenguard · OpenAI-compatible cost, token &amp; loop guardrail gateway</footer>
+
+<script>
+"use strict";
+const $app = document.getElementById("app");
+const ICON = {
+  globe: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.36 4.97c.28.04.57.07.86.08.29-.01.58-.04.86-.08a9.64 9.64 0 0 0 1.36-4.97Zm4.94 0a11.1 11.1 0 0 1-.94 4.58 6.5 6.5 0 0 0 4.66-4.58Zm-9.16 0a6.5 6.5 0 0 0 4.66 4.58 11.1 11.1 0 0 1-.94-4.58Zm4.22-1.5h4.44a9.64 9.64 0 0 0-1.36-4.97A6.6 6.6 0 0 0 8 2.2c-.29.01-.58.04-.86.08A9.64 9.64 0 0 0 5.78 7.25Zm4.94 0h3.72a6.5 6.5 0 0 0-4.66-4.58c.58 1.38.9 2.96.94 4.58Zm-9.16 0h3.72c.04-1.62.36-3.2.94-4.58A6.5 6.5 0 0 0 1.56 7.25Z"/></svg>',
+  dot: c => `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.5" fill="${c}"/></svg>`,
+  alert: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.46 1.45a1.75 1.75 0 0 1 3.08 0l6.08 11.04A1.75 1.75 0 0 1 14.08 15H1.92a1.75 1.75 0 0 1-1.54-2.51Zm1.54 3.8a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 0 1.5 0V6a.75.75 0 0 0-.75-.75ZM8 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>',
+  spark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.3 3.9 2.1 5.7 6 6-3.9.3-5.7 2.1-6 6-.3-3.9-2.1-5.7-6-6 3.9-.3 5.7-2.1 6-6Z" transform="translate(0 2)"/></svg>',
+  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.88-3.02 4.3 2.6a.5.5 0 0 1 0 .85l-4.3 2.6A.5.5 0 0 1 5.6 10.6V5.4a.5.5 0 0 1 .78-.42Z"/></svg>',
+  chevron: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M12.78 5.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 6.28a.75.75 0 0 1 1.06-1.06L8 8.94l3.72-3.72a.75.75 0 0 1 1.06 0Z"/></svg>',
+  back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.78 12.53a.75.75 0 0 1-1.06 0L2.47 8.28a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 1.06L4.81 7h7.44a.75.75 0 0 1 0 1.5H4.81l2.97 2.97a.75.75 0 0 1 0 1.06Z"/></svg>',
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => Number(n || 0).toLocaleString("en-US");
+const usd = n => { n = Number(n || 0); return "$" + (n === 0 ? "0" : n < 0.01 ? n.toFixed(5) : n.toFixed(4)); };
+const kb = n => n >= 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B";
+const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const day = ts => { const d = new Date(ts * 1000); return `${MONTHS[d.getMonth()]}.${d.getDate()}`; };
+const clock = (ts, ms) => { const d = new Date(ts * 1000); const t = d.toTimeString().slice(0, 8); return ms ? t + "." + String(d.getMilliseconds()).padStart(3, "0") : t.slice(0, 5); };
+const monthName = ts => new Date(ts * 1000).toLocaleString("en-US", { month: "long", year: "numeric" });
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+const state = { filter: "all", runs: [], scenarios: [], lastDemo: null, busy: null, collapsed: new Set(), open: new Set() };
+
+/* ---------- runs list ---------- */
+function statusPill(run) {
+  if (run.status === "tripped") return '<span class="pill red">Loop stopped</span>';
+  if (run.limits.max_steps && run.steps >= run.limits.max_steps) return '<span class="pill orange">Step limit</span>';
+  const used = Math.max(run.limits.max_cost_usd ? run.cost_usd / run.limits.max_cost_usd : 0,
+                        run.limits.max_tokens ? (run.tokens_in + run.tokens_out) / run.limits.max_tokens : 0);
+  if (used >= 0.75) return `<span class="pill orange">Budget ${Math.round(used * 100)}%</span>`;
+  return '<span class="pill">Active</span>';
+}
+function filtered() {
+  return state.runs.filter(r => state.filter === "all" ? true
+    : state.filter === "tripped" ? r.status === "tripped"
+    : state.filter === "active" ? r.status === "active"
+    : r.run_id.startsWith("demo-"));
+}
+function demoName(s) { return s.replace(/_/g, " "); }
+
+function renderList() {
+  document.title = "tokenguard · Runs";
+  const runs = filtered();
+  const tokens = state.runs.reduce((a, r) => a + r.tokens_in + r.tokens_out, 0);
+  const cost = state.runs.reduce((a, r) => a + r.cost_usd, 0);
+  const tripped = state.runs.filter(r => r.status === "tripped").length;
+  const groups = new Map();
+  for (const r of runs) { const k = monthName(r.updated_at); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const chip = (key, label, icon) => `<button class="chip mono" type="button" data-filter="${key}" aria-pressed="${state.filter === key}">${icon}${label}</button>`;
+
+  $app.innerHTML = `
+  <div class="wrap">
+    <div class="head">
+      <h1>Runs</h1>
+      <div class="head-links mono"><button type="button" id="refresh">Refresh</button><span class="sep">|</span><a href="/v1/runs" target="_blank" rel="noopener">GET /v1/runs</a></div>
+    </div>
+    <div class="filters" role="group" aria-label="Filter runs">
+      ${chip("all", "All", ICON.globe)}
+      ${chip("active", "Active", ICON.dot("var(--green)"))}
+      ${chip("tripped", "Loop stopped", `<span style="color:var(--red);display:inline-flex">${ICON.alert}</span>`)}
+      ${chip("demo", "Demos", `<span style="color:var(--purple);display:inline-flex">${ICON.spark}</span>`)}
+    </div>
+    <div class="demo-bar" id="demo-bar" aria-label="Run a demo scenario">
+      <span class="label mono">Simulate</span>
+      ${state.scenarios.map(s => `<button class="outline mono" type="button" data-demo="${esc(s.name)}" title="${esc(s.description)}" ${state.busy ? "disabled" : ""}>${ICON.play}${esc(demoName(s.name))}${state.busy === s.name ? "…" : ""}</button>`).join("")}
+    </div>
+    ${state.lastDemo ? compareCard(state.lastDemo) : ""}
+    <div class="stats">
+      <div class="stat"><span class="mono">Runs</span><b>${num(state.runs.length)}</b></div>
+      <div class="stat"><span class="mono">Tokens</span><b>${num(tokens)}</b></div>
+      <div class="stat"><span class="mono">Spend</span><b>${usd(cost)}</b></div>
+      <div class="stat"><span class="mono">Loops stopped</span><b>${num(tripped)}</b></div>
+    </div>
+    ${runs.length === 0 ? `<div class="group"><div class="empty">No runs ${state.filter === "all" ? "yet" : "match this filter"}. Press a <strong>Simulate</strong> button above, or point an OpenAI client at <code>${esc(location.origin)}/v1</code>.</div></div>` : ""}
+    ${[...groups].map(([month, rs]) => {
+      const open = !state.collapsed.has(month);
+      return `<section class="group">
+        <button class="group-head" type="button" data-group="${esc(month)}" aria-expanded="${open}">${esc(month)} ${ICON.chevron}</button>
+        ${open ? rs.map(r => `
+          <a class="row" href="#/run/${encodeURIComponent(r.run_id)}">
+            <div class="row-top mono"><span>${day(r.updated_at)} · ${clock(r.updated_at)}</span>${statusPill(r)}${r.run_id.startsWith("demo-") ? '<span class="pill purple">Demo</span>' : ""}</div>
+            <div class="row-main"><span class="row-title">${esc(r.run_id)}</span>
+              <span class="tags mono"><span>${num(r.steps)} steps</span><span>${num(r.tokens_in + r.tokens_out)} tokens</span><span>${usd(r.cost_usd)}</span></span></div>
+          </a>`).join("") : ""}
+      </section>`;
+    }).join("")}
+  </div>`;
+}
+
+function outcomeText(o) {
+  if (o === "completed") return '<span class="ok-txt">completed</span>';
+  if (o.startsWith("stopped:")) return `<span class="ok-txt">stopped · ${esc(o.slice(8))}</span>`;
+  return '<span class="warn-txt">hit agent step cap</span>';
+}
+function compareCard(d) {
+  const saved = d.off.tokens ? Math.round(100 * (d.off.tokens - d.on.tokens) / d.off.tokens) : 0;
+  const row = (label, m) => `<span class="pill">${label}</span>
+    <a class="mono" style="text-transform:none;color:var(--blue)" href="#/run/${encodeURIComponent(m.run_id)}">${esc(m.run_id)}</a>
+    <span class="cell mono">${outcomeText(m.outcome)}</span><span class="cell mono opt">${num(m.steps)} steps</span>
+    <span class="cell mono opt">${num(m.tokens)} tok</span><span class="cell mono opt">${usd(m.cost)}</span>`;
+  return `<div class="compare">
+    <div class="compare-head"><h3>${esc(demoName(d.scenario))}</h3>${saved > 0 ? `<span class="saved">${saved}% fewer tokens with guardrails</span>` : '<span class="mono" style="color:var(--muted)">No change: guardrails stayed out of the way</span>'}</div>
+    <p style="margin:0;color:var(--muted)">${esc(d.description)}</p>
+    <div class="ctable">${row("Off", d.off)}${row("On", d.on)}</div></div>`;
+}
+
+/* ---------- run detail ---------- */
+const ACTION = {
+  trim_tool_output: d => ["blue", `Trimmed tool output ${kb(d.chars_before)} → ${kb(d.chars_after)}`],
+  trim_many: d => ["blue", `Trimmed ${d.n} tool outputs ${kb(d.before)} → ${kb(d.after)}`],
+  trim_history: d => ["blue", `Dropped ${d.messages_dropped} old messages (~${num(d.tokens_dropped)} tokens)`],
+  route: d => ["purple", d.from === d.to ? `Route kept ${d.to} (${d.policy})` : `Routed ${d.from} → ${d.to} (${d.policy})`],
+  budget_fallback: d => ["purple", `Budget fallback ${d.from} → ${d.to} at ${Math.round(d.budget_used * 100)}%`],
+  clamp_max_tokens: d => ["orange", `max_tokens clamped to ${num(d.clamped_to)}`],
+  budget_block: d => ["red", `Blocked: ${d.code}${d.limit != null ? ` (limit ${d.limit})` : ""}`],
+  loop_block: d => ["red", `Blocked: ${d.code}${d.details && d.details.tool ? ` · ${d.details.tool}` : ""}`],
+};
+function groupActions(actions) {
+  const trims = actions.filter(a => a.type === "trim_tool_output");
+  const rest = actions.filter(a => a.type !== "trim_tool_output");
+  if (trims.length < 2) return actions;
+  const before = trims.reduce((s, a) => s + a.detail.chars_before, 0), after = trims.reduce((s, a) => s + a.detail.chars_after, 0);
+  return [{ type: "trim_many", detail: { n: trims.length, before, after } }, ...rest];
+}
+function actionChip(a) {
+  const f = ACTION[a.type];
+  const [color, text] = f ? f(a.detail || {}) : ["", a.type];
+  return `<span class="act ${color}"><i></i>${esc(text)}</span>`;
+}
+function tracePill(t) {
+  const map = { ok: ["", "OK"], blocked_loop: ["red", "Blocked · loop"], blocked_budget: ["orange", "Blocked · budget"], upstream_error: ["red", "Upstream error"] };
+  const [c, l] = map[t.status] || ["", t.status];
+  return `<span class="pill ${c}">${l}</span>`;
+}
+function messageText(m) {
+  let s = typeof m.content === "string" ? m.content : m.content ? JSON.stringify(m.content) : "";
+  if (m.tool_calls) s += (s ? "\n" : "") + m.tool_calls.map(tc => `→ ${tc.function.name}(${tc.function.arguments})`).join("\n");
+  return s.length > 700 ? s.slice(0, 700) + ` … [${num(s.length - 700)} more chars]` : s;
+}
+function meter(label, used, limit, fmt) {
+  const pct = limit ? Math.min(100, used / limit * 100) : 0;
+  const cls = pct >= 100 ? "full" : pct >= 75 ? "warn" : "";
+  return `<div class="meter"><div class="top mono"><span>${label}</span><span>${limit ? Math.round(pct) + "%" : "no limit"}</span></div>
+    <b>${fmt(used)} <small>/ ${limit ? fmt(limit) : "∞"}</small></b><div class="bar"><span class="${cls}" style="width:${pct}%"></span></div></div>`;
+}
+
+async function renderRun(runId) {
+  let data;
+  try { data = await api(`/v1/runs/${encodeURIComponent(runId)}`); }
+  catch (e) { $app.innerHTML = `<div class="wrap"><div class="head"><h1>Run not found</h1></div><p class="empty">${esc(runId)}</p></div>`; return; }
+  const { run, traces } = data;
+  document.title = `tokenguard · ${run.run_id}`;
+  const lim = run.limits;
+  $app.innerHTML = `
+  <a class="back mono" href="#/">${ICON.back}Back to runs</a>
+  <div class="wrap">
+    <div class="head" style="padding-top:64px">
+      <h1 class="small">${esc(run.run_id)}</h1>
+      <div class="head-links mono"><span>${statusPill(run)}</span><span class="sep">|</span><a href="/v1/runs/${encodeURIComponent(run.run_id)}" target="_blank" rel="noopener">JSON</a></div>
+    </div>
+    ${run.status === "tripped" ? `<div class="banner">${ICON.alert}<p><strong>Circuit breaker open.</strong> <span class="mono" style="color:var(--muted)">${esc(run.tripped_reason || "")}</span> New requests for this run are refused until it is reset.</p><button class="outline mono" type="button" id="reset">Reset</button></div>` : ""}
+    <div class="meters">
+      ${meter("Steps", run.steps, lim.max_steps, num)}
+      ${meter("Tokens", run.tokens_in + run.tokens_out, lim.max_tokens, num)}
+      ${meter("Cost", run.cost_usd, lim.max_cost_usd, usd)}
+    </div>
+    <section class="group">
+      <h2 class="group-head" style="cursor:default">Timeline <span class="mono" style="color:var(--muted);font-weight:400">${num(traces.length)} requests</span></h2>
+      ${traces.length === 0 ? '<div class="empty">No requests recorded.</div>' : traces.map(t => {
+        const routed = t.model_routed !== t.model_requested ? `${t.model_requested} → ${t.model_routed}` : t.model_routed;
+        const saved = t.tokens_before > t.tokens_after ? `<span>−${num(t.tokens_before - t.tokens_after)} tok trimmed</span>` : "";
+        const isOpen = state.open.has(t.id);
+        return `<button class="row" type="button" data-trace="${t.id}" aria-expanded="${isOpen}">
+          <div class="row-top mono"><span>Step ${t.step} · ${clock(t.ts, true)}</span>${tracePill(t)}${t.stream ? '<span class="pill">Stream</span>' : ""}</div>
+          <div class="row-main"><span class="row-title">${esc(routed)}</span>
+            <span class="tags mono"><span>in ${num(t.tokens_in)}</span><span>out ${num(t.tokens_out)}</span><span>${usd(t.cost_usd)}</span><span>${t.latency_ms.toFixed(1)} ms</span>${saved}</span></div>
+          ${t.actions.length ? `<div class="actions">${groupActions(t.actions).map(actionChip).join("")}</div>` : ""}
+          ${isOpen ? traceDetail(t) : ""}
+        </button>`;
+      }).join("")}
+    </section>
+  </div>`;
+}
+function traceDetail(t) {
+  const parts = [];
+  if (t.error) parts.push(`<div class="msg err">${esc(t.error.message || JSON.stringify(t.error))}</div>`);
+  const msgs = (t.request_messages || []).slice(-4);
+  if (msgs.length) parts.push(`<div class="mono" style="color:var(--dim)">Last ${msgs.length} of ${num((t.request_messages || []).length)} messages sent</div>`);
+  for (const m of msgs) parts.push(`<div class="msg"><span class="who">${esc(m.role)}</span>${esc(messageText(m))}</div>`);
+  if (t.response_message) parts.push(`<div class="msg"><span class="who">reply</span>${esc(messageText(t.response_message))}</div>`);
+  parts.push(`<div class="mono" style="color:var(--dim)">overhead ${t.overhead_ms.toFixed(2)} ms · upstream ${t.upstream_latency_ms.toFixed(1)} ms · usage ${esc(t.usage_source)} · ${esc(t.route_reason)}</div>`);
+  return `<div class="detail">${parts.join("")}</div>`;
+}
+
+/* ---------- routing, events ---------- */
+function route() {
+  const m = location.hash.match(/^#\/run\/(.+)$/);
+  if (m) return renderRun(decodeURIComponent(m[1]));
+  return loadList();
+}
+async function loadList() {
+  try {
+    const [runs, scenarios] = await Promise.all([api("/v1/runs?limit=200"), state.scenarios.length ? state.scenarios : api("/v1/demo/scenarios")]);
+    state.runs = runs; state.scenarios = scenarios;
+  } catch (e) { console.error(e); }
+  if (!location.hash.startsWith("#/run/")) renderList();
+}
+async function runDemo(name) {
+  if (state.busy) return;
+  state.busy = name; renderList();
+  try {
+    const res = await api(`/v1/demo/${encodeURIComponent(name)}`, { method: "POST" });
+    for (const mode of ["off", "on"]) {
+      const r = (await api(`/v1/runs/${encodeURIComponent(res[mode].run_id)}`)).run;
+      Object.assign(res[mode], { steps: r.steps, tokens: r.tokens_in + r.tokens_out, cost: r.cost_usd });
+    }
+    state.lastDemo = res;
+  } catch (e) { alert("Demo failed: " + e.message); }
+  state.busy = null;
+  await loadList();
+}
+
+document.addEventListener("click", async ev => {
+  const el = ev.target.closest("[data-filter],[data-demo],[data-group],[data-trace],#refresh,#reset,#cta-demo");
+  if (!el) return;
+  if (el.dataset.filter) { state.filter = el.dataset.filter; renderList(); }
+  else if (el.dataset.demo) runDemo(el.dataset.demo);
+  else if (el.dataset.group) { const g = el.dataset.group; state.collapsed.has(g) ? state.collapsed.delete(g) : state.collapsed.add(g); renderList(); }
+  else if (el.dataset.trace) { const id = Number(el.dataset.trace); state.open.has(id) ? state.open.delete(id) : state.open.add(id); route(); }
+  else if (el.id === "refresh") loadList();
+  else if (el.id === "reset") {
+    const id = decodeURIComponent(location.hash.slice("#/run/".length));
+    await api(`/v1/runs/${encodeURIComponent(id)}/reset`, { method: "POST" }); route();
+  } else if (el.id === "cta-demo") {
+    if (location.hash.startsWith("#/run/")) { location.hash = "#/"; await loadList(); }
+    runDemo("infinite_tool_loop");
+  }
+});
+window.addEventListener("hashchange", () => { state.open.clear(); window.scrollTo(0, 0); route(); });
+setInterval(() => { if (!document.hidden && !state.busy && !location.hash.startsWith("#/run/")) loadList(); }, 5000);
+route();
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY config ./config
+COPY benchmarks ./benchmarks
 
 RUN useradd --create-home tg && mkdir -p /data && chown tg /data
 USER tg

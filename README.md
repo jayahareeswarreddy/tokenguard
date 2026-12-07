@@ -27,6 +27,20 @@ Point any OpenAI client at tokenguard instead of the provider. Each agent task g
                        GET /v1/runs/{run_id} · python -m app.cli replay <run_id>
 ```
 
+## Dashboard
+
+Open **http://localhost:8000/ui** (or just `/`) after starting the gateway.
+
+![Runs dashboard](docs/dashboard.png)
+
+- **Runs list:** status (loop stopped, budget used, step limit), steps, tokens and cost for every run, grouped by month and filterable.
+- **Simulate buttons:** run a scripted agent scenario (infinite loop, oscillation, error thrash, huge logs, huge JSON, budget exhaustion, normal task) twice, with guardrails OFF and ON, and show the two runs side by side. Everything is offline, using the mock model.
+- **Run detail:** steps, token and cost meters against the limits, a circuit-breaker banner with a **Reset** button, and a step-by-step timeline. Each step shows the model, tokens, cost, latency, tokens trimmed and what each guardrail did. Click a step to see the messages that were sent and the reply.
+
+![Run detail](docs/run-detail.png)
+
+It is a single static page (`app/static/index.html`, plain HTML/CSS/JS, no build step) that reads the same `/v1/runs` API the CLI uses. Demos are served by `POST /v1/demo/{scenario}`.
+
 ## Why
 
 Agent frameworks call the model in a loop: think, call a tool, read the output, repeat. Three failures show up in production again and again:
@@ -92,7 +106,7 @@ It writes `benchmarks/results/live_results.{md,json}`, with the model, date, pri
 **Docker (one command, offline by default):**
 
 ```bash
-docker compose up --build          # http://localhost:8000; set TOKENGUARD_PORT=8017 if 8000 is taken
+docker compose up --build          # dashboard: http://localhost:8000/ui; set TOKENGUARD_PORT=8017 if 8000 is taken
 ```
 
 In compose, every model is answered by the mock provider (`TOKENGUARD_FORCE_PROVIDER=mock`). To proxy a real API instead:
@@ -111,7 +125,7 @@ TOKENGUARD_DATABASE_URL=postgresql://tokenguard:tokenguard@postgres:5432/tokengu
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                           # 57 tests; 5 Postgres tests need TOKENGUARD_TEST_DATABASE_URL
+python -m pytest                           # 61 tests; 5 Postgres tests need TOKENGUARD_TEST_DATABASE_URL
 TOKENGUARD_FORCE_PROVIDER=mock python -m app.cli serve --port 8000
 python -m benchmarks.run_eval              # regenerates benchmarks/results/
 ```
@@ -264,7 +278,9 @@ Each trace stores:
 
 ```
 app/
-  main.py               FastAPI app factory and routes (/v1/chat/completions, /v1/runs, /v1/models, /healthz)
+  main.py               FastAPI app factory and routes (/v1/chat/completions, /v1/runs, /v1/demo, /ui, /healthz)
+  demo.py               runs a benchmark scenario with guardrails off and on for the dashboard
+  static/index.html     the dashboard (single file, no build step)
   proxy.py              Gateway pipeline: guardrails → upstream → accounting → trace; SSE relay
   providers.py          OpenAICompatibleProvider (httpx) and the deterministic MockProvider
   router.py             complexity score, routing policies, budget fallback
@@ -335,14 +351,14 @@ Every setting is an environment variable `TOKENGUARD_<NAME>`; see [app/config.py
 python -m pytest
 ```
 
-57 tests. All run offline; the 5 Postgres-specific ones need a database (`TOKENGUARD_TEST_DATABASE_URL=postgresql://…`, as CI provides). They cover:
+61 tests. All run offline; the 5 Postgres-specific ones need a database (`TOKENGUARD_TEST_DATABASE_URL=postgresql://…`, as CI provides). They cover:
 
 - budget limits, projection and clamping;
 - loop detection: repeat, oscillation, error thrash, baselines, circuit breaker and reset, intervene mode;
 - tool-output and history trimming, including JSON validity and tool-call pairing;
 - routing policies and budget fallback;
 - SQLite, PostgreSQL and in-memory repositories; transaction rollback; 4 concurrent workers never exceeding a step limit or losing usage updates;
-- the `/v1/runs` endpoints and CLI replay;
+- the `/v1/runs` endpoints, CLI replay, the dashboard page and the off/on demo endpoint;
 - streaming: relay, usage stripping, tool-call reassembly and estimated usage;
 - forwarding to an OpenAI-compatible upstream: auth header, parameter passthrough, error passthrough.
 

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 
-from app import __version__
+from app import __version__, demo
 from app.config import Settings, load_pricing
 from app.log import configure_logging, get_logger
 from app.models import ChatCompletionRequest, PricingConfig, RunReport, RunState
@@ -17,6 +18,7 @@ from app.proxy import Blocked, Gateway, GatewayError, intervention_body, interve
 from app.storage import TraceRepository, make_repository
 
 log = get_logger("api")
+UI_FILE = Path(__file__).parent / "static" / "index.html"
 
 
 def default_providers(settings: Settings) -> dict[str, Provider]:
@@ -122,6 +124,25 @@ def create_app(
             {"id": name, "object": "model", "owned_by": p.provider, "tier": p.tier,
              "input_per_1m": p.input_per_1m, "output_per_1m": p.output_per_1m}
             for name, p in pricing.models.items()]}
+
+    @app.get("/v1/demo/scenarios")
+    async def demo_scenarios() -> list[dict[str, str]]:
+        return [{"name": s.name, "description": s.description} for s in demo.scenarios().values()]
+
+    @app.post("/v1/demo/{name}")
+    async def run_demo(name: str) -> dict[str, Any]:
+        """Run a scripted agent scenario twice (guardrails off, then on) and return both run ids."""
+        if name not in demo.scenarios():
+            raise HTTPException(404, f"unknown scenario '{name}'")
+        return await demo.run_demo(name, settings, pricing, repo)
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        return RedirectResponse("/ui")
+
+    @app.get("/ui", include_in_schema=False)
+    async def ui() -> FileResponse:
+        return FileResponse(UI_FILE, media_type="text/html")
 
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
