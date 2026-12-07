@@ -10,7 +10,7 @@ Point any OpenAI client at tokenguard instead of the provider. Each agent task g
 - **Detects loops.** It hashes tool calls and tool errors, and trips a circuit breaker on repeated calls, A/B oscillation or the same error coming back.
 - **Trims context.** It shortens 100 KB logs and JSON dumps before they are re-sent at every step, and drops old history when the conversation gets too long.
 - **Routes models.** It picks a cheap or strong model from prompt complexity, and switches to a cheaper model once a run has used 75% of its budget.
-- **Traces every step.** It stores each step (tokens, cost, latency, the guardrail actions taken, sizes before and after trimming) in SQLite or PostgreSQL, viewable through the API or a replay CLI.
+- **Traces every step.** It stores each step (tokens, cost, latency, the guardrail actions taken, sizes before and after trimming) in SQLite or PostgreSQL, viewable through the API, a replay CLI or a web dashboard.
 - **Proves the effect.** A benchmark runs the same agent scenarios with guardrails off and on.
 
 ```
@@ -24,7 +24,7 @@ Point any OpenAI client at tokenguard instead of the provider. Each agent task g
                      └────────────┼─────────────────────────────────────────────────────────┘
                                   ▼
                        TraceRepository (SQLite · PostgreSQL · in-memory)
-                       GET /v1/runs/{run_id} · python -m app.cli replay <run_id>
+                       GET /v1/runs/{run_id} · python -m app.cli replay <run_id> · /ui
 ```
 
 ## Dashboard
@@ -247,6 +247,8 @@ Budget limits return **429**; loops return **409**. The body is shaped like an O
 
 ## Inspecting and replaying runs
 
+The easiest way is the dashboard at http://localhost:8000/ui. From the command line:
+
 ```bash
 curl localhost:8000/v1/runs/agent-run-7        # run totals + every step as JSON
 curl localhost:8000/v1/runs                    # recent runs
@@ -297,7 +299,7 @@ app/
 config/models.json      model catalogue: provider, tier, price per 1M tokens, context window
 benchmarks/             run_eval.py + scenarios.py (offline), live_eval.py (real model), results/
 .github/workflows/      CI: ruff, pytest on Python 3.11/3.12 against a Postgres service, benchmark, Docker smoke test
-tests/                  unit + integration tests (budget, loops, trimming, routing, storage, streaming, upstream)
+tests/                  unit + integration tests (budget, loops, trimming, routing, storage, streaming, upstream, dashboard + demos)
 ```
 
 ### Core data models ([app/models.py](app/models.py))
